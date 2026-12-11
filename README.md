@@ -18,3 +18,5 @@ Keys (all optional, free): 3 Groq slots, 2 Gemini slots, 1 Cerebras, 1 OpenRoute
 Auto-switch: a rate-limited model is skipped for a bit, a rejected key for 6 hours, a model that no longer exists for a day, and Puter for 12 hours after it runs out of credits. The status line shows what was skipped.
 Puter can be turned off with the checkbox in the panel (off by default when you have keys).
 overlay.js is the readable bookmark source (the page builds the bookmark from it).
+Rare focus: the AI is told to skip the 20 most common answers and only offer deep cuts (rarity 7+); ranking weights rarity heavily but still needs high confidence. Dig deeper asks for 9+.
+Speed: every AI call is capped (about 18s, Puter 8s) and models are set to think briefly.

@@ -16,11 +16,11 @@ const P=(t,deep,av)=>`You are a world-class trivia expert playing Krillion. You 
 Prompt: "${t}"
 Work through this silently, then output only the final lines:
 1. Read the prompt literally and list every constraint it has (category, letter, number, year, region, "other than...", etc). Every answer must satisfy ALL of them.
-2. First line: "COMMON:" then the 12 answers most players will type, separated by semicolons. They are worthless, never output them.
-3. Think of angles the common answers ignore (older or newer examples, other countries or languages, minor or secondary examples, other media, spin-offs) and choose 12 candidates that are real, well documented and that you can back with one specific fact. Prefer things a normal person has HEARD of but would not think of first (R 5-8) over obscure ones you might get wrong. Never invent anything.${deep?' DEEPER MODE: every candidate must have R of 8 or more, but still be certain.':''}${av?' Do NOT use any of these (already shown): '+av+'.':''}
+2. First line: "COMMON:" then the 20 answers most players will type, separated by semicolons. They are worthless, never output them.
+3. The goal is RARE answers. Think of angles the common answers ignore (older or newer examples, other countries or languages, minor or secondary examples, other media, spin-offs, regional or technical names) and choose 14 candidates with R of 7 or more: deep cuts and one-in-a-Krillion entries that only a real fan or expert would think of. They must still be real, well documented and backed by one specific fact. Never invent anything and never pad with common answers.${deep?' DEEPER MODE: every candidate must have R of 9 or more, but still be certain.':''}${av?' Do NOT use any of these (already shown): '+av+'.':''}
 4. Write each answer in the shortest standard form a player would type: plain name, no parentheses, no quotes, no explanation.
 Output one candidate per line, exactly: Answer | R | C | proof (max 10 words, a concrete fact)
-R = rarity 1-10 (10 = almost nobody would say it). C = honest 1-10 chance it is 100% correct for the prompt; 9-10 only if you are certain. Leave out anything below 7.
+R = rarity 1-10 (10 = almost nobody would say it). C = honest 1-10 chance it is 100% correct for the prompt; 9-10 only if you are certain. Leave out anything with C below 7 or R below 6.
 No intro, no numbering, nothing else.`;
 const nk=s=>String(s).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]+/g,'');
 const clean=l=>l.trim().replace(/^[\d.\-*•\s]+(?=\S)/,'').replace(/\*+/g,'');
@@ -29,8 +29,8 @@ const fill=a=>{try{navigator.clipboard.writeText(a)}catch(e){}const i=[...docume
 const seen=[];
 let pool=new Map(),commons=new Set(),upd='';
 const tier=R=>R>=9?'1 in a Krillion':R>=7?'Deep Cut':R>=5?'Rare':R>=3?'Schooler':'Plankton';
-const score=e=>{const c=e.C/10;return c*c*(e.R+1.5)+(e.n>1?1.5:0)+(e.v==='y'?2:0)-(e.v==='u'?1.5:0)};
-const ranked=()=>{let l=[...pool.values()].filter(e=>e.v!=='n');const good=l.filter(e=>e.C>=7);if(good.length>=3)l=good;return l.sort((a,b)=>score(b)-score(a)).slice(0,8)};
+const score=e=>{const c=e.C/10;return c*c*Math.pow(e.R,1.6)+(e.n>1?1.5:0)+(e.v==='y'?2:0)-(e.v==='u'?1.5:0)};
+const ranked=()=>{let l=[...pool.values()].filter(e=>e.v!=='n');const good=l.filter(e=>e.C>=7&&e.R>=6);if(good.length>=3)l=good;return l.sort((a,b)=>score(b)-score(a)).slice(0,8)};
 const stat=m=>$('#kh-s').textContent=m;
 const render=()=>{const l=ranked();if(!l.length)return;out.innerHTML='';l.forEach((e,i)=>{const row=document.createElement('div');row.style.cssText='margin:0 0 6px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06);cursor:pointer';if(i===0){const tg=document.createElement('div');tg.style.cssText='font-size:11px;letter-spacing:.08em;color:'+C;tg.textContent='BEST PICK';row.append(tg)}const b=document.createElement('b');b.style.fontSize=i===0?'20px':'16px';b.textContent=e.a;row.append(b);const c=document.createElement('span');c.style.cssText='margin-left:8px;font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid '+C+';color:'+C+';vertical-align:middle;white-space:nowrap';c.textContent=tier(e.R)+(e.v==='y'?' ✓':e.v==='u'?' ?':'')+(e.n>1?' ×'+e.n:'');row.append(c);const s=document.createElement('div');s.style.cssText='opacity:.7;font-size:12px';s.textContent=(e.why?e.why+' · ':'')+'sure '+Math.round(e.C)+'/10';row.append(s);row.onclick=()=>{fill(e.a);row.style.background=C;setTimeout(()=>row.style.background='rgba(255,255,255,.06)',600)};out.append(row);if(seen.indexOf(e.a)<0)seen.push(e.a)});$('#kh-d').style.display='block'};
 let skip=new Set();const merge=r=>{const sk=skip;r.com.forEach(k=>commons.add(k));r.c.forEach(z=>{if(commons.has(z.k)||sk.has(z.k))return;const e=pool.get(z.k);if(e){e.R=(e.R*e.n+z.R)/(e.n+1);e.C=(e.C*e.n+z.C)/(e.n+1);e.n++;if(!e.why)e.why=z.why}else pool.set(z.k,z)})};
@@ -43,36 +43,36 @@ const strip=t=>String(t||'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
 const bad=(s,m,ra)=>{if(s===429)return{e:'rate',m:/day|daily/i.test(m)?'daily limit hit':'rate limited',w:/day|daily/i.test(m)?36e5:Math.max(3e4,(parseFloat(ra)||60)*1e3)};if(s===401||s===403)return{e:'auth',m:'key rejected',w:216e5,key:true};if(s===402)return{e:'credits',m:'no credits',w:216e5,key:true};if(s===404||(s===400&&/model/i.test(m)))return{e:'model',m:'model unavailable',w:864e5};return{e:'http',m:'error '+s,w:18e4}};
 const net=e=>({e:'net',m:'network blocked/offline',w:18e4});
 const oai=(u,key,m,x)=>async(p,o)=>{try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(Object.assign({model:m,messages:[{role:'user',content:p}],temperature:o.temp,max_tokens:o.max},x||{}))});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,r.headers.get('retry-after'))}const j=await r.json();const t=strip(j.choices[0].message.content);return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
-const grq=(k,m)=>oai('https://api.groq.com/openai/v1/chat/completions',k,m);
+const grq=(k,m,x)=>oai('https://api.groq.com/openai/v1/chat/completions',k,m,x);
 const cer=(k,m)=>oai('https://api.cerebras.ai/v1/chat/completions',k,m);
 const orr=(k,m)=>oai('https://openrouter.ai/api/v1/chat/completions',k,m);
-const gem=(k,m)=>async(p,o)=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:{temperature:o.temp,maxOutputTokens:o.max+1500}})});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,'')}const j=await r.json();const t=strip(j.candidates[0].content.parts.map(x=>x.text||'').join(''));return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
+const gem=(k,m)=>async(p,o)=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:{temperature:o.temp,maxOutputTokens:o.max+500,thinkingConfig:{thinkingBudget:0}}})});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,'')}const j=await r.json();const t=strip(j.candidates[0].content.parts.map(x=>x.text||'').join(''));return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
 const poll=async p=>{try{const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(p)+'?model=openai&seed='+Date.now());if(!r.ok)return bad(r.status,'','');const t=strip(await r.text());return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
 /* Puter: one call at a time, only as a last resort, and a 12h pause after any failure so the credits popup stops coming back */
 const PUT=()=>{try{const v=localStorage.getItem('kh:puter');return v===null?!HAS:v==='1'}catch(e){return !HAS}};
 const puterLoad=()=>new Promise(res=>{if(window.puter)return res(true);const s=document.createElement('script');s.src='https://js.puter.com/v2/';s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s)});
 let pl=Promise.resolve();
-const puterRun=model=>p=>{const x=pl.then(async()=>{if(!PUT())return{e:'off'};if((CDG().puter||0)>Date.now())return{e:'skip'};if(!await puterLoad())return{e:'net',m:'Puter blocked',w:6e5};try{const r=await Promise.race([model?window.puter.ai.chat(p,{model}):window.puter.ai.chat(p),wait(25000).then(()=>{throw 'timeout'})]);let c=r&&r.message?r.message.content:r;if(Array.isArray(c))c=c.map(z=>z.text||'').join('');c=strip(c);return c?{t:c}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return{e:'credits',m:'Puter out of credits',w:432e5,key:true}}});pl=x.catch(()=>0);return x};
+const puterRun=model=>p=>{const x=pl.then(async()=>{if(!PUT())return{e:'off'};if((CDG().puter||0)>Date.now())return{e:'skip'};if(!await puterLoad())return{e:'net',m:'Puter blocked',w:6e5};try{const u=await Promise.race([window.puter.auth.getMonthlyUsage(),wait(4000).then(()=>null)]).catch(()=>null);const rem=u&&u.allowanceInfo&&u.allowanceInfo.remaining;if(typeof rem==='number'&&rem<=0)return{e:'credits',m:'Puter out of credits',w:432e5,key:true};const r=await Promise.race([model?window.puter.ai.chat(p,{model}):window.puter.ai.chat(p),wait(8000).then(()=>{throw 'timeout'})]);let c=r&&r.message?r.message.content:r;if(Array.isArray(c))c=c.map(z=>z.text||'').join('');c=strip(c);return c?{t:c}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return{e:'credits',m:'Puter out of credits',w:432e5,key:true}}});pl=x.catch(()=>0);return x};
 const CDG=()=>{try{return JSON.parse(localStorage.getItem('kh:cd')||'{}')}catch(e){return{}}};
 const CDS=c=>{try{localStorage.setItem('kh:cd',JSON.stringify(c))}catch(e){}};
-const E=(k,fam,name,m,run,t)=>({id:k+':'+m,k,fam,name,run,t:t||30000});
+const E=(k,fam,name,m,run,t)=>({id:k+':'+m,k,fam,name,run,t:t||18000});
 const exp=(fam,lab,keys,m,n,f)=>keys.map((key,i)=>E(fam+i,fam,lab+(keys.length>1?' '+(i+1):'')+' · '+n,m,f(key,m)));
 /* best first; slots of the same model sit side by side so extra keys take over when one is rate limited */
 const PROV=[].concat(
 exp('gem','Gemini',K.gemini,'gemini-2.5-flash','2.5 Flash',gem),
 exp('groq','Groq',K.groq,'llama-3.3-70b-versatile','Llama 70B',grq),
-exp('cer','Cerebras',K.cerebras,'gpt-oss-120b','GPT-OSS 120B',cer),
-exp('groq','Groq',K.groq,'openai/gpt-oss-120b','GPT-OSS 120B',grq),
+exp('cer','Cerebras',K.cerebras,'gpt-oss-120b','GPT-OSS 120B',(k,m)=>oai('https://api.cerebras.ai/v1/chat/completions',k,m,{reasoning_effort:'low'})),
+exp('groq','Groq',K.groq,'openai/gpt-oss-120b','GPT-OSS 120B',(k,m)=>grq(k,m,{reasoning_effort:'low'})),
 exp('or','OpenRouter',K.openrouter,'openai/gpt-oss-120b:free','GPT-OSS 120B',orr),
 exp('gem','Gemini',K.gemini,'gemini-2.5-flash-lite','Flash-Lite',gem),
 exp('groq','Groq',K.groq,'qwen/qwen3.8-27b','Qwen 27B',grq),
 exp('or','OpenRouter',K.openrouter,'meta-llama/llama-3.3-70b-instruct:free','Llama 70B',orr),
-[E('poll','poll','Pollinations','openai',poll,25000)],
-exp('groq','Groq',K.groq,'openai/gpt-oss-20b','GPT-OSS 20B',grq),
+[E('poll','poll','Pollinations','openai',poll,15000)],
+exp('groq','Groq',K.groq,'openai/gpt-oss-20b','GPT-OSS 20B',(k,m)=>grq(k,m,{reasoning_effort:'low'})),
 exp('or','OpenRouter',K.openrouter,'openrouter/free','Free router',orr),
 exp('cer','Cerebras',K.cerebras,'llama3.1-8b','Llama 8B',cer),
 exp('groq','Groq',K.groq,'llama-3.1-8b-instant','Llama 8B',grq),
-[E('puter','puter','Puter AI','default',puterRun(),60000),E('puter','puter','Puter · Claude','claude',puterRun('claude-sonnet-4'),60000)]);
+[E('puter','puter','Puter AI','default',puterRun(),9000),E('puter','puter','Puter · Claude','claude',puterRun('claude-sonnet-4'),9000)]);
 /* an entry is skipped while it (or its whole key) is cooling down after a failure */
 
 const order=()=>{const c=CDG(),n=Date.now();return PROV.filter(p=>!((c[p.id]||0)>n||(c[p.k]||0)>n))};
@@ -96,11 +96,11 @@ const take=()=>{const i=q.findIndex(p=>!fams.has(p.fam));const pv=q.splice(i<0?0
 const fail=(pv,x)=>{fams.delete(pv.fam);if(x.e==='skip'||x.e==='off')return;const c=CDG();c[x.key?pv.k:pv.id]=Date.now()+(x.w||18e4);CDS(c);errs.push(pv.name+': '+x.m);if(x.key)for(let i=q.length-1;i>=0;i--)if(q[i].k===pv.k)q.splice(i,1)};
 const errTxt=()=>errs.length?' · skipped '+errs.slice(-3).join(', '):'';
 say((deep?'Digging deeper · ':'')+'Asking '+cfg.g+' AI'+(cfg.g>1?'s':'')+'…');
-const worker=async()=>{while(q.length&&v===ver){const pv=take();stat('Trying '+pv.name+'…');const x=await run(pv,pr,{temp:.4,max:3500});if(v!==ver)return;if(!x.t){fail(pv,x);continue}const r=parse(x.t);if(r.c.length>=3){got++;used.push(pv);merge(r);render();stat('via '+used.map(p=>p.name).join(' + ')+(cfg.v?' · checking…':''));return}fail(pv,{e:'bad',m:'unreadable answer',w:12e4})}};
+const worker=async()=>{while(q.length&&v===ver){const pv=take();stat('Trying '+pv.name+'…');const x=await run(pv,pr,{temp:.4,max:1800});if(v!==ver)return;if(!x.t){fail(pv,x);continue}const r=parse(x.t);if(r.c.length>=3){got++;used.push(pv);merge(r);render();stat('via '+used.map(p=>p.name).join(' + ')+(cfg.v?' · checking…':''));return}fail(pv,{e:'bad',m:'unreadable answer',w:12e4})}};
 await Promise.all(Array.from({length:cfg.g},worker));if(v!==ver)return;
 if(!got){say('No AI answered right now.'+(errs.length?' '+errs.slice(-4).join(' · '):' Add keys on the site or turn on Puter.')+' Tap Dig deeper to retry.');$('#kh-d').style.display='block';return}
 const vn=[];
-if(cfg.v){const l=ranked().slice(0,8);const vs=async()=>{while(q.length&&v===ver){const pv=take();stat('Fact-checking with '+pv.name+'…');const x=await run(pv,VP(t,l),{temp:0,max:2500});if(v!==ver)return;if(x.t&&vote(l,x.t)){vn.push(pv.name);return}fail(pv,x.t?{e:'bad',m:'unreadable check',w:12e4}:x)}};await Promise.all(Array.from({length:cfg.v},vs));if(v!==ver)return;render()}
+if(cfg.v){const l=ranked().slice(0,8);const vs=async()=>{while(q.length&&v===ver){const pv=take();stat('Fact-checking with '+pv.name+'…');const x=await run(pv,VP(t,l),{temp:0,max:1200});if(v!==ver)return;if(x.t&&vote(l,x.t)){vn.push(pv.name);return}fail(pv,x.t?{e:'bad',m:'unreadable check',w:12e4}:x)}};await Promise.all(Array.from({length:cfg.v},vs));if(v!==ver)return;render()}
 stat('via '+used.map(p=>p.name).join(' + ')+(vn.length?' · checked by '+vn.join(' + '):'')+' · '+calls+' call'+(calls>1?'s':'')+' so far'+errTxt()+' · tap an answer to copy + fill');
 if(!deep){try{localStorage.setItem('kh5'+u+':'+t,JSON.stringify([...pool.values()]))}catch(e){}}};
 const tick=()=>{const t=find();if(t&&t!==cur){cur=t;seen.length=0;pool=new Map();$('#kh-q').textContent=t;ask(t)}};
