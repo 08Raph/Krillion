@@ -1,9 +1,15 @@
 # Krillion Helper (free)
 Upload index.html to a GitHub repo, then Settings -> Pages -> Deploy from branch (main, root).
 Open the site on iPad and follow "How to add it on iPad" to install the bookmark.
-On krillion.io (or a copycat): tap the bookmark. Answers appear in a panel, niche/long-tail answers by default, with a tier chip on each. "Dig deeper" asks for even rarer ones.
+On krillion.io (or a copycat): tap the bookmark.
 
-AI order (no keys needed): Puter (default, Claude, GPT, Gemini), Pollinations, Puter DeepSeek.
-The AI that worked last is tried first; one that failed in the last 10 minutes is tried last.
+How it finds rare answers:
+1. The AI first lists the 12 most obvious answers (thrown away), then looks at under-covered sub-groups of the category.
+2. Each candidate gets a rarity score (R) and a confidence score (C). Ranking = rarity + confidence, with a bonus when two AIs both give it.
+3. Boost mode (default, checkbox in the panel): two AIs run at once and a third fact-checks the top picks (YES keeps, NO removes, UNSURE shows a ?).
+4. "Dig deeper" asks for rarity 8+ only and skips answers already shown.
+Tier chips are the AI's estimate, not real player data.
+
+AI order (no keys needed): Puter (default, Claude, GPT, Gemini), Pollinations, Puter DeepSeek. The one that worked last goes first; a failed one goes last for 10 minutes.
 Optional: add free Gemini and/or Groq keys on the site (stored only in your browser) and they are tried first. Re-copy the bookmark after saving keys.
-Answers are cached per prompt. overlay.js is the readable bookmark source (the page builds the bookmark from it).
+overlay.js is the readable bookmark source (the page builds the bookmark from it).
