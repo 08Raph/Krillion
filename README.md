@@ -10,6 +10,11 @@ How it finds rare answers:
 4. "Dig deeper" asks for rarity 8+ only and skips answers already shown.
 Tier chips are the AI's estimate, not real player data.
 
-AI order (no keys needed): Puter (default, Claude, GPT, Gemini), Pollinations, Puter DeepSeek. The one that worked last goes first; a failed one goes last for 10 minutes.
-Optional: add free Gemini and/or Groq keys on the site (stored only in your browser) and they are tried first. Re-copy the bookmark after saving keys.
+Usage switch (in the panel on Krillion): Low = 1 AI, no fact-check. Medium (default) = 2 AIs + 1 fact-check. High = 3 AIs + 2 fact-checks.
+Ranking uses expected value: (confidence squared) x rarity, so a certain, fairly rare answer beats a rare guess.
+
+AI order (best first): Gemini 2.5 Flash, Groq Llama 70B, Cerebras GPT-OSS 120B, Groq GPT-OSS 120B, OpenRouter free models, Gemini Flash-Lite, Groq Qwen, Pollinations, smaller Groq/Cerebras models, then Puter last.
+Keys (all optional, free): 3 Groq slots, 2 Gemini slots, 1 Cerebras, 1 OpenRouter. They are stored only in your browser. Re-copy the bookmark after saving keys. "Test my keys" on the site checks each one.
+Auto-switch: a rate-limited model is skipped for a bit, a rejected key for 6 hours, a model that no longer exists for a day, and Puter for 12 hours after it runs out of credits. The status line shows what was skipped.
+Puter can be turned off with the checkbox in the panel (off by default when you have keys).
 overlay.js is the readable bookmark source (the page builds the bookmark from it).

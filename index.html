@@ -34,7 +34,7 @@ details summary{cursor:pointer;font-weight:600}
 <body>
 <main>
 <h1>Krillion<br>Helper</h1>
-<p class="sub">Rare but correct answers for today’s dive. Free, no API key.</p>
+<p class="sub">Rare but correct answers for today’s dive. Free. Keys optional.</p>
 
 <section>
 <h2>Prompt</h2>
@@ -47,19 +47,32 @@ details summary{cursor:pointer;font-weight:600}
 </section>
 
 <section>
-<h2>Limits</h2>
-<p>Boost mode (on by default, switch it off in the panel to save usage): two AIs answer at the same time, answers they both give rank higher, then a third AI fact-checks the top picks. Wrong answers score 0, so bad ones are dropped and unsure ones get a ?. Each answer gets a tier chip (1 in a Krillion, Deep Cut...) that is the AI's estimate of how rare it is, and a sure score. The AI that worked last is tried first and a dead one goes to the back. Same prompt again is instant from the cache.</p>
+<h2>Usage (Low / Medium / High)</h2>
+<p>The panel on Krillion has a <b>Usage</b> switch. <b>Low</b> asks 1 AI and skips the fact-check (least usage). <b>Medium</b> (default) asks 2 AIs, ranks answers they both give higher, then 1 more AI fact-checks the top picks. <b>High</b> asks 3 AIs and uses 2 fact-checkers, so wrong answers get dropped more often (most usage). Same prompt again is instant from the cache, and a High result is reused at Low or Medium.</p>
+<p>It switches AIs by itself: best model first, and if one is rate limited, out of quota or rejects the key, it is skipped for a while and the next one takes over (the status line says which ones were skipped). Puter is only a last resort and is paused for 12 hours after it runs out of credits, so its popup stops coming back. You can turn Puter off in the panel.</p>
 </section>
 
 <section>
-<h2>More AIs (optional, free)</h2>
-<p>Already works with no keys (Puter with Claude, GPT and Gemini, plus Pollinations). It remembers which one worked last and tries that first, and skips ones that just failed. If you ever run out, add a free key here and it is tried first. Keys stay on this device and go only into your own bookmark, never into the GitHub repo.</p>
-<label for="gk">Gemini key (free at aistudio.google.com/apikey)</label>
-<input id="gk" type="password" autocomplete="off" placeholder="optional">
-<label for="qk">Groq key (free at console.groq.com/keys)</label>
-<input id="qk" type="password" autocomplete="off" placeholder="optional">
+<h2>API keys (all free, optional)</h2>
+<p>Add as many as you like. Each slot is a separate key, so when one hits its limit the next one is used. Slots on the <b>same</b> Groq account share that account's limits, so use keys from different accounts to get the most out of them. Keys stay on this device and go only into your own bookmark, never into the GitHub repo.</p>
+<label for="qk1">Groq key 1 (free at console.groq.com/keys)</label>
+<input id="qk1" type="password" autocomplete="off" placeholder="gsk_...">
+<label for="qk2">Groq key 2</label>
+<input id="qk2" type="password" autocomplete="off" placeholder="optional">
+<label for="qk3">Groq key 3</label>
+<input id="qk3" type="password" autocomplete="off" placeholder="optional">
+<label for="gk1">Gemini key 1 (free at aistudio.google.com/apikey)</label>
+<input id="gk1" type="password" autocomplete="off" placeholder="optional">
+<label for="gk2">Gemini key 2</label>
+<input id="gk2" type="password" autocomplete="off" placeholder="optional">
+<label for="ck">Cerebras key (free at cloud.cerebras.ai)</label>
+<input id="ck" type="password" autocomplete="off" placeholder="optional">
+<label for="ok">OpenRouter key (free models, at openrouter.ai/keys)</label>
+<input id="ok" type="password" autocomplete="off" placeholder="optional">
 <button id="sk">Save keys and rebuild bookmark</button>
+<button class="ghost" id="tk">Test my keys</button>
 <p class="msg" id="km"></p>
+<div class="msg" id="kt" style="white-space:pre-line"></div>
 </section>
 
 <section>
@@ -82,7 +95,7 @@ if(window.__kh){window.__kh.stop();return}
 const KEYS=/*KEYS*/{};
 const C='#ff7d8e',d=document.createElement('div');
 d.style.cssText='position:fixed;right:12px;top:80px;width:min(300px,90vw);max-height:55vh;overflow:auto;z-index:2147483647;background:#0c2f3c;color:#e3f1f3;font:15px/1.4 system-ui,sans-serif;padding:12px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.45);border:2px solid '+C+';text-align:left;-webkit-user-select:none;user-select:none';
-d.innerHTML='<div id="kh-h" style="display:flex;justify-content:space-between;align-items:center;font-weight:700;touch-action:none;cursor:move">Krillion Helper<span><button id="kh-m" style="background:none;border:0;color:#e3f1f3;font-size:20px;padding:0 8px">–</button><button id="kh-x" style="background:none;border:0;color:#e3f1f3;font-size:20px">✕</button></span></div><div id="kh-b"><div id="kh-q" style="opacity:.7;font-size:13px;margin:4px 0 8px">Looking for the prompt…</div><div id="kh-o"></div><button id="kh-d" style="display:none;width:100%;margin:2px 0 4px;padding:9px;border:1.5px solid #ff7d8e;border-radius:999px;background:transparent;color:#ff7d8e;font:600 14px system-ui">Dig deeper (rarer)</button><div id="kh-s" style="opacity:.55;font-size:11px;margin-top:6px">Watching for new prompts · tap an answer to copy + fill</div><label style="display:block;font-size:11px;opacity:.7;margin-top:6px"><input type="checkbox" id="kh-bo" style="vertical-align:middle"> Boost: 2 AIs vote + fact-check (best answers, more usage)</label></div>';
+d.innerHTML='<div id="kh-h" style="display:flex;justify-content:space-between;align-items:center;font-weight:700;touch-action:none;cursor:move">Krillion Helper<span><button id="kh-m" style="background:none;border:0;color:#e3f1f3;font-size:20px;padding:0 8px">–</button><button id="kh-x" style="background:none;border:0;color:#e3f1f3;font-size:20px">✕</button></span></div><div id="kh-b"><div id="kh-q" style="opacity:.7;font-size:13px;margin:4px 0 8px">Looking for the prompt…</div><div id="kh-o"></div><button id="kh-d" style="display:none;width:100%;margin:2px 0 4px;padding:9px;border:1.5px solid #ff7d8e;border-radius:999px;background:transparent;color:#ff7d8e;font:600 14px system-ui">Dig deeper (rarer)</button><div id="kh-s" style="opacity:.55;font-size:11px;margin-top:6px">Watching for new prompts · tap an answer to copy + fill</div><div style=\"margin-top:8px;font-size:11px;opacity:.9\">Usage <span id=\"kh-u\"><button data-u=\"l\">Low</button><button data-u=\"m\">Medium</button><button data-u=\"h\">High</button></span><div id=\"kh-ud\" style=\"opacity:.7;margin-top:3px\"></div></div><label style=\"display:block;font-size:11px;opacity:.7;margin-top:6px\"><input type=\"checkbox\" id=\"kh-pu\" style=\"vertical-align:middle\"> Allow Puter as a last resort (can show a credits popup)</label></div>';
 document.body.appendChild(d);
 const $=s=>d.querySelector(s),out=$('#kh-o'),say=m=>out.textContent=m;
 $('#kh-m').onclick=()=>{const b=$('#kh-b');b.style.display=b.style.display?'':'none'};
@@ -90,84 +103,118 @@ let sx,sy,ox,oy;$('#kh-h').addEventListener('pointerdown',e=>{if(e.target.tagNam
 const UI=/^(depth|prompt\s*\d*|air|quit|hard|easy|medium|type one answer|rarer answers|join us|go pro|daily games|krillion|share|next|submit|skip)\b/i;
 const own=e=>{let s='';for(const n of e.childNodes)if(n.nodeType===3)s+=n.textContent;return s.replace(/\s+/g,' ').trim()};
 const find=()=>{const g=getSelection(),sel=String(g).trim();if(sel&&!d.contains(g.anchorNode))return sel;let best='',bs=-1;for(const e of document.body.querySelectorAll('*')){if(d.contains(e))continue;const t=own(e);if(t.length<6||t.length>160||(UI.test(t)&&t.length<45))continue;const r=e.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||+cs.opacity===0)continue;let s=parseFloat(cs.fontSize)||0;if(/^(name|list|what|which|give|guess|think of|something|anything)\b/i.test(t))s+=30;if(/\?$/.test(t))s+=10;if(!t.includes(' '))s-=20;if(s>bs){bs=s;best=t}}return best};
-/* ---------- prompt: list the obvious answers first, then score long-tail candidates ---------- */
-const P=(t,deep,av)=>`You are an expert at the trivia game Krillion. Prompt: "${t}"
-Players score by how FEW other players gave the same CORRECT answer (Plankton 10 = everyone says it, Schooler 30, Rare 60, Deep Cut 85, One in a Krillion 100 = almost nobody else). Wrong answers score 0.
-Do these steps silently, then output only the result:
-1. On the first line write "COMMON:" followed by the 12 most obvious answers that most players will type (separated by semicolons). These are worthless, never use them.
-2. Split the prompt's category into sub-groups (eras, regions, genres, types, sizes, media, spin-offs, minor members...) and find the sub-groups the COMMON answers do not cover.
-3. Pick 10 candidate answers from those under-covered sub-groups: real, verifiable, long-tail entries a well-informed fan would still recognise.${deep?' DEEPER MODE: every candidate must have R of 8 or more. Go to third-tier, older and niche entries you are still sure are correct.':''}${av?' Do NOT use any of these (already shown): '+av+'.':''}
-Output one candidate per line, exactly: Answer | R | C | short reason
-R = rarity 1-10 (10 = almost nobody would think of it, 1 = everybody says it). C = your honest confidence 1-10 that it is 100% correct for the prompt (10 only if certain, never pad with guesses).
+/* ---------- prompt ---------- */
+const P=(t,deep,av)=>`You are a world-class trivia expert playing Krillion. You type ONE answer to a prompt and are scored on how FEW other players typed the same answer (Plankton 10 = everyone says it, Schooler 30, Rare 60, Deep Cut 85, One in a Krillion 100). A wrong answer scores 0, so being correct matters most and rarity is the bonus.
+Prompt: "${t}"
+Work through this silently, then output only the final lines:
+1. Read the prompt literally and list every constraint it has (category, letter, number, year, region, "other than...", etc). Every answer must satisfy ALL of them.
+2. First line: "COMMON:" then the 12 answers most players will type, separated by semicolons. They are worthless, never output them.
+3. Think of angles the common answers ignore (older or newer examples, other countries or languages, minor or secondary examples, other media, spin-offs) and choose 12 candidates that are real, well documented and that you can back with one specific fact. Prefer things a normal person has HEARD of but would not think of first (R 5-8) over obscure ones you might get wrong. Never invent anything.${deep?' DEEPER MODE: every candidate must have R of 8 or more, but still be certain.':''}${av?' Do NOT use any of these (already shown): '+av+'.':''}
+4. Write each answer in the shortest standard form a player would type: plain name, no parentheses, no quotes, no explanation.
+Output one candidate per line, exactly: Answer | R | C | proof (max 10 words, a concrete fact)
+R = rarity 1-10 (10 = almost nobody would say it). C = honest 1-10 chance it is 100% correct for the prompt; 9-10 only if you are certain. Leave out anything below 7.
 No intro, no numbering, nothing else.`;
 const nk=s=>String(s).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]+/g,'');
 const clean=l=>l.trim().replace(/^[\d.\-*•\s]+(?=\S)/,'').replace(/\*+/g,'');
-const parse=x=>{const c=[],com=new Set();String(x||'').split('\n').forEach(l=>{l=clean(l);if(!l)return;if(/^common\s*:/i.test(l)){l.replace(/^common\s*:/i,'').split(/[;,]/).forEach(s=>{const k=nk(s);if(k)com.add(k)});return}const p=l.split('|').map(s=>s.trim());if(p.length<3||!p[0])return;const R=parseFloat(p[1]),Cf=parseFloat(p[2]);if(!(R>=1&&R<=10)||!(Cf>=1&&Cf<=10))return;c.push({a:p[0],R,C:Cf,why:p.slice(3).join(' | '),n:1,k:nk(p[0]),v:''})});return{c:c.filter(z=>z.k&&!com.has(z.k)),com}};
+const parse=x=>{const c=[],com=new Set();String(x||'').split('\n').forEach(l=>{l=clean(l);if(!l)return;if(/^common\s*:/i.test(l)){l.replace(/^common\s*:/i,'').split(/[;,]/).forEach(s=>{const k=nk(s);if(k)com.add(k)});return}const p=l.split('|').map(s=>s.trim());if(p.length<3||!p[0])return;const R=parseFloat(String(p[1]).replace(/[^\d.]/g,'')),Cf=parseFloat(String(p[2]).replace(/[^\d.]/g,''));if(!(R>=1&&R<=10)||!(Cf>=1&&Cf<=10))return;c.push({a:p[0],R,C:Cf,why:p.slice(3).join(' | '),n:1,k:nk(p[0]),v:''})});return{c:c.filter(z=>z.k&&!com.has(z.k)),com}};
 const fill=a=>{try{navigator.clipboard.writeText(a)}catch(e){}const i=[...document.querySelectorAll('input:not([type]),input[type=text],input[type=search],textarea')].find(i=>!d.contains(i)&&i.offsetParent);if(i){const p=i.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(i,a);i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()}};
 const seen=[];
 let pool=new Map(),commons=new Set(),upd='';
 const tier=R=>R>=9?'1 in a Krillion':R>=7?'Deep Cut':R>=5?'Rare':R>=3?'Schooler':'Plankton';
-const score=e=>e.R*.55+e.C*.45+(e.n>1?1.5:0)+(e.v==='y'?1:0)-(e.v==='u'?2:0);
-const ranked=()=>{let l=[...pool.values()].filter(e=>e.v!=='n');const good=l.filter(e=>e.C>=6);if(good.length>=4)l=good;return l.sort((a,b)=>score(b)-score(a)).slice(0,8)};
+const score=e=>{const c=e.C/10;return c*c*(e.R+1.5)+(e.n>1?1.5:0)+(e.v==='y'?2:0)-(e.v==='u'?1.5:0)};
+const ranked=()=>{let l=[...pool.values()].filter(e=>e.v!=='n');const good=l.filter(e=>e.C>=7);if(good.length>=3)l=good;return l.sort((a,b)=>score(b)-score(a)).slice(0,8)};
 const stat=m=>$('#kh-s').textContent=m;
 const render=()=>{const l=ranked();if(!l.length)return;out.innerHTML='';l.forEach((e,i)=>{const row=document.createElement('div');row.style.cssText='margin:0 0 6px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06);cursor:pointer';if(i===0){const tg=document.createElement('div');tg.style.cssText='font-size:11px;letter-spacing:.08em;color:'+C;tg.textContent='BEST PICK';row.append(tg)}const b=document.createElement('b');b.style.fontSize=i===0?'20px':'16px';b.textContent=e.a;row.append(b);const c=document.createElement('span');c.style.cssText='margin-left:8px;font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid '+C+';color:'+C+';vertical-align:middle;white-space:nowrap';c.textContent=tier(e.R)+(e.v==='y'?' ✓':e.v==='u'?' ?':'')+(e.n>1?' ×'+e.n:'');row.append(c);const s=document.createElement('div');s.style.cssText='opacity:.7;font-size:12px';s.textContent=(e.why?e.why+' · ':'')+'sure '+Math.round(e.C)+'/10';row.append(s);row.onclick=()=>{fill(e.a);row.style.background=C;setTimeout(()=>row.style.background='rgba(255,255,255,.06)',600)};out.append(row);if(seen.indexOf(e.a)<0)seen.push(e.a)});$('#kh-d').style.display='block'};
 let skip=new Set();const merge=r=>{const sk=skip;r.com.forEach(k=>commons.add(k));r.c.forEach(z=>{if(commons.has(z.k)||sk.has(z.k))return;const e=pool.get(z.k);if(e){e.R=(e.R*e.n+z.R)/(e.n+1);e.C=(e.C*e.n+z.C)/(e.n+1);e.n++;if(!e.why)e.why=z.why}else pool.set(z.k,z)})};
-/* ---------- AI providers ---------- */
+/* ---------- AI providers: every call returns {t:text} or {e:kind,m:message,w:cooldown ms,key:true if the whole key/provider is bad} ---------- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const TO=(p,ms)=>Promise.race([p,wait(ms).then(()=>null)]);
+const A=x=>Array.isArray(x)?x.filter(Boolean):(x?[x]:[]);
+const K={groq:A(KEYS.groq),gemini:A(KEYS.gemini),cerebras:A(KEYS.cerebras),openrouter:A(KEYS.openrouter)};
+const HAS=K.groq.length+K.gemini.length+K.cerebras.length+K.openrouter.length>0;
+const strip=t=>String(t||'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+const bad=(s,m,ra)=>{if(s===429)return{e:'rate',m:/day|daily/i.test(m)?'daily limit hit':'rate limited',w:/day|daily/i.test(m)?36e5:Math.max(3e4,(parseFloat(ra)||60)*1e3)};if(s===401||s===403)return{e:'auth',m:'key rejected',w:216e5,key:true};if(s===402)return{e:'credits',m:'no credits',w:216e5,key:true};if(s===404||(s===400&&/model/i.test(m)))return{e:'model',m:'model unavailable',w:864e5};return{e:'http',m:'error '+s,w:18e4}};
+const net=e=>({e:'net',m:'network blocked/offline',w:18e4});
+const oai=(u,key,m,x)=>async(p,o)=>{try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(Object.assign({model:m,messages:[{role:'user',content:p}],temperature:o.temp,max_tokens:o.max},x||{}))});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,r.headers.get('retry-after'))}const j=await r.json();const t=strip(j.choices[0].message.content);return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
+const grq=(k,m)=>oai('https://api.groq.com/openai/v1/chat/completions',k,m);
+const cer=(k,m)=>oai('https://api.cerebras.ai/v1/chat/completions',k,m);
+const orr=(k,m)=>oai('https://openrouter.ai/api/v1/chat/completions',k,m);
+const gem=(k,m)=>async(p,o)=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:{temperature:o.temp,maxOutputTokens:o.max+1500}})});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,'')}const j=await r.json();const t=strip(j.candidates[0].content.parts.map(x=>x.text||'').join(''));return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
+const poll=async p=>{try{const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(p)+'?model=openai&seed='+Date.now());if(!r.ok)return bad(r.status,'','');const t=strip(await r.text());return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
+/* Puter: one call at a time, only as a last resort, and a 12h pause after any failure so the credits popup stops coming back */
+const PUT=()=>{try{const v=localStorage.getItem('kh:puter');return v===null?!HAS:v==='1'}catch(e){return !HAS}};
 const puterLoad=()=>new Promise(res=>{if(window.puter)return res(true);const s=document.createElement('script');s.src='https://js.puter.com/v2/';s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s)});
-const puter=model=>async p=>{if(!await puterLoad())return null;try{const r=await(model?window.puter.ai.chat(p,{model}):window.puter.ai.chat(p));let c=r&&r.message?r.message.content:r;if(Array.isArray(c))c=c.map(x=>x.text||'').join('');return String(c)}catch(e){return null}};
-const poll=model=>async p=>{try{const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(p)+'?model='+model+'&seed='+Date.now());return r.ok?(await r.text()).trim():null}catch(e){return null}};
-const gemini=async p=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key='+encodeURIComponent(KEYS.gemini),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:p}]}]})});const j=await r.json();return j.candidates[0].content.parts.map(x=>x.text||'').join('')}catch(e){return null}};
-const groq=async p=>{try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+KEYS.groq},body:JSON.stringify({model:'llama-3.3-70b-versatile',messages:[{role:'user',content:p}]})});const j=await r.json();return j.choices[0].message.content}catch(e){return null}};
-/* default order: your own free keys first (if added), then no-key options */
-const PROV=[];
-if(KEYS.gemini)PROV.push({id:'gemini',name:'Gemini',run:gemini,t:20000});
-if(KEYS.groq)PROV.push({id:'groq',name:'Groq',run:groq,t:20000});
-PROV.push(
-{id:'puter',name:'Puter AI',run:puter(),t:25000},
-{id:'puter-claude',name:'Puter · Claude',run:puter('claude-sonnet-4'),t:30000},
-{id:'puter-gpt',name:'Puter · GPT',run:puter('gpt-4o'),t:30000},
-{id:'puter-gem',name:'Puter · Gemini',run:puter('gemini-2.0-flash'),t:30000},
-{id:'poll',name:'Pollinations',run:poll('openai'),t:20000},
-{id:'poll-fast',name:'Pollinations (fast)',run:poll('openai-fast'),t:20000},
-{id:'puter-ds',name:'Puter · DeepSeek',run:puter('deepseek-chat'),t:30000});
-/* memory: last provider that worked goes first; ones that failed in the last 10 min go last */
-const ST=()=>{try{return JSON.parse(localStorage.getItem('kh:st')||'{}')}catch(e){return{}}};
-const SV=s=>{try{localStorage.setItem('kh:st',JSON.stringify(s))}catch(e){}};
-const order=st=>{const bad=st.bad||{},now=Date.now(),isBad=p=>bad[p.id]&&now-bad[p.id]<6e5;const good=PROV.find(p=>p.id===st.good&&!isBad(p));return[...(good?[good]:[]),...PROV.filter(p=>p!==good&&!isBad(p)),...PROV.filter(p=>p!==good&&isBad(p))]};
+let pl=Promise.resolve();
+const puterRun=model=>p=>{const x=pl.then(async()=>{if(!PUT())return{e:'off'};if((CDG().puter||0)>Date.now())return{e:'skip'};if(!await puterLoad())return{e:'net',m:'Puter blocked',w:6e5};try{const r=await Promise.race([model?window.puter.ai.chat(p,{model}):window.puter.ai.chat(p),wait(25000).then(()=>{throw 'timeout'})]);let c=r&&r.message?r.message.content:r;if(Array.isArray(c))c=c.map(z=>z.text||'').join('');c=strip(c);return c?{t:c}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return{e:'credits',m:'Puter out of credits',w:432e5,key:true}}});pl=x.catch(()=>0);return x};
+const CDG=()=>{try{return JSON.parse(localStorage.getItem('kh:cd')||'{}')}catch(e){return{}}};
+const CDS=c=>{try{localStorage.setItem('kh:cd',JSON.stringify(c))}catch(e){}};
+const E=(k,fam,name,m,run,t)=>({id:k+':'+m,k,fam,name,run,t:t||30000});
+const exp=(fam,lab,keys,m,n,f)=>keys.map((key,i)=>E(fam+i,fam,lab+(keys.length>1?' '+(i+1):'')+' · '+n,m,f(key,m)));
+/* best first; slots of the same model sit side by side so extra keys take over when one is rate limited */
+const PROV=[].concat(
+exp('gem','Gemini',K.gemini,'gemini-2.5-flash','2.5 Flash',gem),
+exp('groq','Groq',K.groq,'llama-3.3-70b-versatile','Llama 70B',grq),
+exp('cer','Cerebras',K.cerebras,'gpt-oss-120b','GPT-OSS 120B',cer),
+exp('groq','Groq',K.groq,'openai/gpt-oss-120b','GPT-OSS 120B',grq),
+exp('or','OpenRouter',K.openrouter,'openai/gpt-oss-120b:free','GPT-OSS 120B',orr),
+exp('gem','Gemini',K.gemini,'gemini-2.5-flash-lite','Flash-Lite',gem),
+exp('groq','Groq',K.groq,'qwen/qwen3.8-27b','Qwen 27B',grq),
+exp('or','OpenRouter',K.openrouter,'meta-llama/llama-3.3-70b-instruct:free','Llama 70B',orr),
+[E('poll','poll','Pollinations','openai',poll,25000)],
+exp('groq','Groq',K.groq,'openai/gpt-oss-20b','GPT-OSS 20B',grq),
+exp('or','OpenRouter',K.openrouter,'openrouter/free','Free router',orr),
+exp('cer','Cerebras',K.cerebras,'llama3.1-8b','Llama 8B',cer),
+exp('groq','Groq',K.groq,'llama-3.1-8b-instant','Llama 8B',grq),
+[E('puter','puter','Puter AI','default',puterRun(),60000),E('puter','puter','Puter · Claude','claude',puterRun('claude-sonnet-4'),60000)]);
+/* an entry is skipped while it (or its whole key) is cooling down after a failure */
 
-let ver=0,cur='';
-const BOOST=()=>{try{return localStorage.getItem('kh:boost')!=='0'}catch(e){return true}};
-$('#kh-bo').checked=BOOST();$('#kh-bo').onchange=e=>{try{localStorage.setItem('kh:boost',e.target.checked?'1':'0')}catch(x){}};
-const verify=async(t,list,pv)=>{const pr='Krillion trivia prompt: "'+t+'"\nJudge each candidate answer. Reply with exactly one line per candidate: "Answer | YES" or "Answer | NO" or "Answer | UNSURE". YES only if you are certain it is a real, correct answer to the prompt. No other text.\n'+list.map(e=>e.a).join('\n');const x=await TO(pv.run(pr),pv.t);if(!x)return false;let any=false;x.split('\n').forEach(l=>{const p=clean(l).split('|');if(p.length<2)return;const e=list.find(z=>z.k===nk(p[0]));if(!e)return;const w=p[1].trim().toUpperCase();e.v=w.startsWith('YES')?'y':w.startsWith('NO')?'n':'u';any=true});return any};
-const ask=async(t,deep)=>{const v=++ver,k='kh4:'+t;
-if(!deep){let c=null;try{c=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}if(c&&c.length>=3){pool=new Map(c.map(e=>[e.k,e]));commons=new Set();render();return stat('saved answers · tap an answer to copy + fill')}}
-$('#kh-d').style.display='none';if(!deep||!pool.size){pool=new Map();commons=new Set()}else pool=new Map();
-skip=new Set(deep?seen.map(nk):[]);const boost=BOOST(),st=ST();st.bad=st.bad||{};const q=order(st).slice(),used=[],pr=P(t,deep,deep?seen.join('; '):'');let got=0;
-say((deep?'Digging deeper · ':'')+'Asking '+(boost?'2 AIs':'AI')+'…');
-const worker=async()=>{while(q.length&&v===ver){const pv=q.shift();stat('Trying '+pv.name+'…');const r=parse(await TO(pv.run(pr),pv.t));if(v!==ver)return;if(r.c.length>=3){if(!got)st.good=pv.id;got++;used.push(pv);delete st.bad[pv.id];SV(st);merge(r);render();stat('via '+used.map(p=>p.name).join(' + ')+(boost?' · checking…':''));return}st.bad[pv.id]=Date.now();SV(st)}};
-await Promise.all(boost?[worker(),worker()]:[worker()]);if(v!==ver)return;
-if(!got){say('No AI answered right now. Tap Dig deeper to retry, or highlight the prompt.');$('#kh-d').style.display='block';return}
-let vn='';if(boost){const vp=order(st).find(p=>!used.includes(p))||used[0];if(vp){stat('Fact-checking with '+vp.name+'…');const l=ranked().slice(0,6);let okv=await verify(t,l,vp);if(v!==ver)return;if(okv)vn=vp.name;else{st.bad[vp.id]=Date.now();SV(st)}render()}}
-stat('via '+used.map(p=>p.name).join(' + ')+(vn?' · fact-checked by '+vn:'')+' · tap an answer to copy + fill');
-if(!deep){try{localStorage.setItem(k,JSON.stringify([...pool.values()]))}catch(e){}}};
+const order=()=>{const c=CDG(),n=Date.now();return PROV.filter(p=>!((c[p.id]||0)>n||(c[p.k]||0)>n))};
+
+let ver=0,cur='',calls=0;
+const LV={l:{g:1,v:0,d:'1 AI, no fact-check (least usage)'},m:{g:2,v:1,d:'2 AIs vote + 1 fact-check'},h:{g:3,v:2,d:'3 AIs vote + 2 fact-checks (best answers)'}};
+const USE=()=>{try{const v=localStorage.getItem('kh:use');return LV[v]?v:'m'}catch(e){return'm'}};
+const paintU=()=>{const u=USE();d.querySelectorAll('#kh-u button').forEach(b=>{const on=b.dataset.u===u;b.style.cssText='margin:0 3px 0 6px;padding:3px 9px;border-radius:99px;font:600 11px system-ui;border:1px solid '+C+';background:'+(on?C:'transparent')+';color:'+(on?'#06202b':C)});$('#kh-ud').textContent=LV[u].d};
+d.querySelectorAll('#kh-u button').forEach(b=>b.onclick=()=>{try{localStorage.setItem('kh:use',b.dataset.u)}catch(e){}paintU();if(cur)ask(cur)});paintU();
+$('#kh-pu').checked=PUT();$('#kh-pu').onchange=e=>{try{localStorage.setItem('kh:puter',e.target.checked?'1':'0')}catch(x){}};
+const VP=(t,l)=>'Krillion trivia prompt: "'+t+'"\nYou are a strict fact-checker. For each candidate answer decide if it is a real, correct answer that satisfies EVERY condition of the prompt. Reply with exactly one line per candidate: "Answer | YES | reason" or "Answer | NO | reason" or "Answer | UNSURE | reason" (reason max 8 words). YES only if you are certain. No other text.\n'+l.map(e=>e.a).join('\n');
+const vote=(l,x)=>{let any=false;String(x).split('\n').forEach(s=>{const p=clean(s).split('|');if(p.length<2)return;const e=l.find(z=>z.k===nk(p[0]));if(!e)return;const w=p[1].trim().toUpperCase();e.vy=e.vy||0;e.vn=e.vn||0;if(w.startsWith('YES'))e.vy++;else if(w.startsWith('NO'))e.vn++;any=true;e.v=e.vn>e.vy?'n':e.vy>e.vn?'y':'u'});return any};
+const run=async(pv,p,o)=>{calls++;const x=await Promise.race([pv.run(p,o),wait(pv.t).then(()=>({e:'time',m:'too slow',w:18e4}))]);return x||{e:'net',m:'no reply',w:18e4}};
+const LVL=['l','m','h'];
+const ask=async(t,deep)=>{const v=++ver,u=USE(),cfg=LV[u];
+if(!deep){for(const x of LVL.slice(LVL.indexOf(u))){let c=null;try{c=JSON.parse(localStorage.getItem('kh5'+x+':'+t)||'null')}catch(e){}if(c&&c.length>=3){pool=new Map(c.map(e=>[e.k,e]));commons=new Set();render();return stat('saved answers · tap an answer to copy + fill')}}}
+$('#kh-d').style.display='none';pool=new Map();commons=new Set();
+skip=new Set(deep?seen.map(nk):[]);
+const q=order().slice(),used=[],errs=[],fams=new Set(),pr=P(t,deep,deep?seen.join('; '):'');let got=0;
+const take=()=>{const i=q.findIndex(p=>!fams.has(p.fam));const pv=q.splice(i<0?0:i,1)[0];fams.add(pv.fam);return pv};
+const fail=(pv,x)=>{fams.delete(pv.fam);if(x.e==='skip'||x.e==='off')return;const c=CDG();c[x.key?pv.k:pv.id]=Date.now()+(x.w||18e4);CDS(c);errs.push(pv.name+': '+x.m);if(x.key)for(let i=q.length-1;i>=0;i--)if(q[i].k===pv.k)q.splice(i,1)};
+const errTxt=()=>errs.length?' · skipped '+errs.slice(-3).join(', '):'';
+say((deep?'Digging deeper · ':'')+'Asking '+cfg.g+' AI'+(cfg.g>1?'s':'')+'…');
+const worker=async()=>{while(q.length&&v===ver){const pv=take();stat('Trying '+pv.name+'…');const x=await run(pv,pr,{temp:.4,max:3500});if(v!==ver)return;if(!x.t){fail(pv,x);continue}const r=parse(x.t);if(r.c.length>=3){got++;used.push(pv);merge(r);render();stat('via '+used.map(p=>p.name).join(' + ')+(cfg.v?' · checking…':''));return}fail(pv,{e:'bad',m:'unreadable answer',w:12e4})}};
+await Promise.all(Array.from({length:cfg.g},worker));if(v!==ver)return;
+if(!got){say('No AI answered right now.'+(errs.length?' '+errs.slice(-4).join(' · '):' Add keys on the site or turn on Puter.')+' Tap Dig deeper to retry.');$('#kh-d').style.display='block';return}
+const vn=[];
+if(cfg.v){const l=ranked().slice(0,8);const vs=async()=>{while(q.length&&v===ver){const pv=take();stat('Fact-checking with '+pv.name+'…');const x=await run(pv,VP(t,l),{temp:0,max:2500});if(v!==ver)return;if(x.t&&vote(l,x.t)){vn.push(pv.name);return}fail(pv,x.t?{e:'bad',m:'unreadable check',w:12e4}:x)}};await Promise.all(Array.from({length:cfg.v},vs));if(v!==ver)return;render()}
+stat('via '+used.map(p=>p.name).join(' + ')+(vn.length?' · checked by '+vn.join(' + '):'')+' · '+calls+' call'+(calls>1?'s':'')+' so far'+errTxt()+' · tap an answer to copy + fill');
+if(!deep){try{localStorage.setItem('kh5'+u+':'+t,JSON.stringify([...pool.values()]))}catch(e){}}};
 const tick=()=>{const t=find();if(t&&t!==cur){cur=t;seen.length=0;pool=new Map();$('#kh-q').textContent=t;ask(t)}};
 const iv=setInterval(tick,700);tick();
 window.__kh={stop:()=>{clearInterval(iv);ver++;d.remove();delete window.__kh}};
 $('#kh-x').onclick=window.__kh.stop;
 $('#kh-d').onclick=()=>{if(cur)ask(cur,true)};
 })()
-
 </script>
 <script>
 const $=id=>document.getElementById(id);
 const SRC=document.getElementById('ov').textContent.trim();
-function keys(){try{return JSON.parse(localStorage.getItem('khkeys')||'{}')}catch(e){return{}}}
+const SLOTS={groq:['qk1','qk2','qk3'],gemini:['gk1','gk2'],cerebras:['ck'],openrouter:['ok']};
+function keys(){let k={};try{k=JSON.parse(localStorage.getItem('khkeys')||'{}')}catch(e){}const o={};for(const f in SLOTS){const v=k[f];o[f]=(Array.isArray(v)?v:(v?[v]:[]))}return o}
+function readForm(){const o={};for(const f in SLOTS)o[f]=SLOTS[f].map(id=>$(id).value.trim()).filter(Boolean);return o}
 let bm='';
-function mk(){const k=keys(),o={};if(k.gemini)o.gemini=k.gemini;if(k.groq)o.groq=k.groq;bm='javascript:'+encodeURIComponent(SRC.replace('/*KEYS*/{}',()=>JSON.stringify(o)));$('bm').textContent=bm}
-mk();$('gk').value=keys().gemini||'';$('qk').value=keys().groq||'';
-$('sk').onclick=()=>{const k={gemini:$('gk').value.trim(),groq:$('qk').value.trim()};try{localStorage.setItem('khkeys',JSON.stringify(k))}catch(e){}mk();$('km').textContent='Saved. Now tap Copy bookmark code below and replace your old bookmark with it.'};
+function mk(){const k=keys(),o={};for(const f in k)if(k[f].length)o[f]=k[f];bm='javascript:'+encodeURIComponent(SRC.replace('/*KEYS*/{}',()=>JSON.stringify(o)));$('bm').textContent=bm}
+mk();{const k=keys();for(const f in SLOTS)SLOTS[f].forEach((id,i)=>$(id).value=k[f][i]||'')}
+$('sk').onclick=()=>{try{localStorage.setItem('khkeys',JSON.stringify(readForm()))}catch(e){}mk();$('km').textContent='Saved. Now tap Copy bookmark code below and replace your old bookmark with it.'};
+const TESTS={groq:k=>['https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+k}}],cerebras:k=>['https://api.cerebras.ai/v1/models',{headers:{Authorization:'Bearer '+k}}],openrouter:k=>['https://openrouter.ai/api/v1/auth/key',{headers:{Authorization:'Bearer '+k}}],gemini:k=>['https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(k),{}]};
+const NAMES={groq:'Groq',gemini:'Gemini',cerebras:'Cerebras',openrouter:'OpenRouter'};
+$('tk').onclick=async()=>{const k=readForm(),out=[];$('kt').textContent='Testing…';for(const f in k)for(let i=0;i<k[f].length;i++){const n=NAMES[f]+(SLOTS[f].length>1?' '+(i+1):'');try{const[u,o]=TESTS[f](k[f][i]);const r=await fetch(u,o);out.push(n+': '+(r.ok?'works':r.status===429?'valid but rate limited right now':r.status===401||r.status===403?'key rejected (check you copied all of it)':'error '+r.status));}catch(e){out.push(n+': could not reach it (offline or blocked)')}$('kt').textContent=out.join('\n')}if(!out.length)$('kt').textContent='Type at least one key first.'};
 $('copy').onclick=()=>copyText(bm,$('copy'),'Copy bookmark code');
 const q=new URLSearchParams(location.search).get('q');
 if(q)$('q').value=q;
