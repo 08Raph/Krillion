@@ -19,4 +19,5 @@ Auto-switch: a rate-limited model is skipped for a bit, a rejected key for 6 hou
 Puter can be turned off with the checkbox in the panel (off by default when you have keys).
 overlay.js is the readable bookmark source (the page builds the bookmark from it).
 Rare focus: the AI is told to skip the 20 most common answers and only offer deep cuts (rarity 7+); ranking weights rarity heavily but still needs high confidence. Dig deeper asks for 9+.
-Speed: every AI call is capped (about 18s, Puter 8s) and models are set to think briefly.
+Speed: every AI call is capped (about 22s, Puter 8s); models may think a few seconds.
+Niche focus: the AI lists 25 common answers, splits the category into sub-groups, and only picks from the sub-groups the common answers miss. Answers with rarity under 7 are dropped, and fact-checkers flag any that are still common.
