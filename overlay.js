@@ -14,14 +14,14 @@ const find=()=>{const g=getSelection(),sel=String(g).trim();if(sel&&!d.contains(
 /* ---------- prompt ---------- */
 const P=(t,deep,av)=>`You are a world-class trivia expert playing Krillion. You type ONE answer to a prompt and score by how FEW other players typed the same answer. Wrong answers score 0. We ONLY want niche answers: the obvious ones are worth nothing.
 Prompt: "${t}"
-Work through this silently, then output only the final lines:
+Think silently. Your whole output is ONLY the COMMON line and the candidate lines, nothing else:
 1. List every constraint in the prompt (category, letter, number, year, region, "other than..."). Every answer must satisfy ALL of them.
-2. First output line: "COMMON:" then the 25 answers players will type first (anything you think of in 5 seconds counts as common). They are worthless, never output them or close variants of them.
-3. Split the category into 8-10 sub-groups (era, country, language, genre, size, medium, spin-off, technical or regional names, minor members, historical or discontinued items...). Mark which sub-groups the 25 common answers do NOT touch.
-4. Take your candidates ONLY from the least-covered sub-groups: about 3 from each of 5 sub-groups = 15 candidates. Go to the third and fourth thing an expert would think of, not the first. Each must be real, well documented and backed by one specific fact. Never invent anything.${deep?' DEEPER MODE: go even more niche, every candidate must have R of 9 or more.':''}${av?' Do NOT use any of these (already shown): '+av+'.':''}
+2. First output line: "COMMON:" then the 12 answers players will type first. They are worthless, never output them or close variants of them.
+3. Split the category into 6 sub-groups (era, country, language, genre, size, medium, spin-off, technical or regional names, minor members, historical or discontinued items...). Mark which sub-groups the common answers do NOT touch.
+4. Take your candidates ONLY from the least-covered sub-groups: about 2 from each of 4 sub-groups = 8 candidates. Go to the third and fourth thing an expert would think of, not the first. Each must be real, well documented and backed by one specific fact. Never invent anything.${deep?' DEEPER MODE: go even more niche, every candidate must have R of 9 or more.':''}${av?' Do NOT use any of these (already shown): '+av+'.':''}
 5. Write each answer in the shortest standard form a player would type: plain name, no parentheses, no quotes, no explanation.
 Rarity scale (be strict): R10 = fewer than 1 in 200 players would type it. R8 = fewer than 1 in 50. R6 = fewer than 1 in 15. R4 and below = common.
-Output one candidate per line, exactly: Answer | R | C | proof (max 10 words, a concrete fact)
+Output one candidate per line, exactly: Answer | R | C | proof (max 6 words)
 C = honest 1-10 chance it is 100% correct for the prompt; 9-10 only if certain. Leave out anything with C below 7 or R below 7.
 No intro, no numbering, nothing else.`;
 const nk=s=>String(s).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]+/g,'');
@@ -38,7 +38,7 @@ const render=()=>{const l=ranked();if(!l.length)return;out.innerHTML='';l.forEac
 const sg=k=>k.replace(/s$/,'');
 let skip=new Set();const merge=r=>{r.com.forEach(k=>{commons.add(k);commons.add(sg(k))});const isC=k=>commons.has(k)||commons.has(sg(k));r.c.forEach(z=>{if(isC(z.k)||skip.has(z.k))return;const e=pool.get(z.k);if(e){e.R=(e.R*e.n+z.R)/(e.n+1);e.C=(e.C*e.n+z.C)/(e.n+1);e.n++;if(!e.why)e.why=z.why}else pool.set(z.k,z)});[...pool.keys()].forEach(k=>{if(isC(k))pool.delete(k)})};
 /* ---------- AI providers: every call returns {t:text} or {e:kind,m:message,w:cooldown ms,key:true if the whole key/provider is bad} ---------- */
-const THINK=()=>{try{const v=parseInt(localStorage.getItem('kh:think'));return v>=2&&v<=10?v:10}catch(e){return 10}};
+const THINK=()=>{try{const v=parseInt(localStorage.getItem('kh:think'));return v>=2&&v<=10?v:5}catch(e){return 5}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const A=x=>Array.isArray(x)?x.filter(Boolean):(x?[x]:[]);
 const K={groq:A(KEYS.groq),gemini:A(KEYS.gemini),cerebras:A(KEYS.cerebras),openrouter:A(KEYS.openrouter)};
@@ -51,11 +51,11 @@ if(s===402)return{e:'credits',m:'no credits',w:18e5,key:true};
 if(s===403||s===404||(s===400&&/model/i.test(m)))return{e:'model',m:'model unavailable ('+s+')',w:432e5};
 return{e:'http',m:'error '+s+' '+sh,w:3e4}};
 const net=e=>({e:'net',m:'network blocked/offline',w:3e4});
-const oai=(u,key,m,x,eff)=>async(p,o)=>{try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(Object.assign({model:m,messages:[{role:'user',content:p}],temperature:o.temp,max_tokens:eff?o.max+o.think*200:o.max},x||{},eff?{reasoning_effort:o.think<=4?'low':'medium'}:{}))});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,r.headers.get('retry-after'))}const j=await r.json();const t=strip(j.choices[0].message.content);return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
+const oai=(u,key,m,x,eff)=>async(p,o)=>{try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(Object.assign({model:m,messages:[{role:'user',content:p}],temperature:o.temp,max_tokens:eff?o.max+o.think*200:o.max},x||{},eff?{reasoning_effort:o.think<=7?'low':'medium'}:{}))});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,r.headers.get('retry-after'))}const j=await r.json();const t=strip(j.choices[0].message.content);return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
 const grq=(k,m,x,eff)=>oai('https://api.groq.com/openai/v1/chat/completions',k,m,x,eff);
 const cer=(k,m)=>oai('https://api.cerebras.ai/v1/chat/completions',k,m);
 const orr=(k,m)=>oai('https://openrouter.ai/api/v1/chat/completions',k,m);
-const gem=(k,m)=>async(p,o)=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:Object.assign({temperature:o.temp,maxOutputTokens:o.max+(/2\.5/.test(m)?o.think*350+300:3500)},/2\.5/.test(m)?{thinkingConfig:{thinkingBudget:Math.round(o.think*350)}}:{})})});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,'')}const j=await r.json();const t=strip(j.candidates[0].content.parts.map(x=>x.text||'').join(''));return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
+const gem=(k,m)=>async(p,o)=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:Object.assign({temperature:o.temp,maxOutputTokens:o.max+(/2\.5/.test(m)?o.think*200+300:1500)},/2\.5/.test(m)?{thinkingConfig:{thinkingBudget:Math.round(o.think*200)}}:{thinkingConfig:{thinkingLevel:'low'}})})});if(!r.ok){let s='';try{s=(await r.json()).error.message}catch(e){}return bad(r.status,s,'')}const j=await r.json();const t=strip(j.candidates[0].content.parts.map(x=>x.text||'').join(''));return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
 const poll=async p=>{try{const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(p)+'?model=openai&seed='+Date.now());if(!r.ok)return bad(r.status,'','');const t=strip(await r.text());return t?{t}:{e:'empty',m:'empty reply',w:12e4}}catch(e){return net(e)}};
 /* Puter: one call at a time, only as a last resort, and a 12h pause after any failure so the credits popup stops coming back */
 const PUT=()=>{try{const v=localStorage.getItem('kh:puter');return v===null?!HAS:v==='1'}catch(e){return !HAS}};
@@ -68,10 +68,10 @@ const E=(k,fam,name,m,run,t)=>({id:k+':'+m,k,fam,name,run,t:t||22000});
 const exp=(fam,lab,keys,m,n,f)=>keys.map((key,i)=>E(fam+i,fam,lab+(keys.length>1?' '+(i+1):'')+' · '+n,m,f(key,m)));
 /* best first; slots of the same model sit side by side so extra keys take over when one is rate limited */
 const PROV=[].concat(
-exp('gem','Gemini',K.gemini,'gemini-3.8-flash','3.8 Flash',gem),
-exp('gem','Gemini',K.gemini,'gemini-2.5-flash','2.5 Flash',gem),
 exp('groq','Groq',K.groq,'llama-3.3-70b-versatile','Llama 70B',grq),
 exp('cer','Cerebras',K.cerebras,'gpt-oss-120b','GPT-OSS 120B',(k,m)=>oai('https://api.cerebras.ai/v1/chat/completions',k,m,null,true)),
+exp('gem','Gemini',K.gemini,'gemini-3.8-flash','3.8 Flash',gem),
+exp('gem','Gemini',K.gemini,'gemini-2.5-flash','2.5 Flash',gem),
 exp('groq','Groq',K.groq,'openai/gpt-oss-120b','GPT-OSS 120B',(k,m)=>grq(k,m,null,true)),
 exp('or','OpenRouter',K.openrouter,'openai/gpt-oss-120b:free','GPT-OSS 120B',orr),
 exp('gem','Gemini',K.gemini,'gemini-3.5-flash-lite','3.5 Flash-Lite',gem),
@@ -98,7 +98,7 @@ $('#kh-th').value=THINK();$('#kh-tv').textContent=THINK();$('#kh-th').oninput=e=
 $('#kh-pu').checked=PUT();$('#kh-pu').onchange=e=>{try{localStorage.setItem('kh:puter',e.target.checked?'1':'0')}catch(x){}};
 const VP=(t,l)=>'Krillion trivia prompt: "'+t+'"\nYou are a strict fact-checker. For each candidate answer decide if it is a real, correct answer that satisfies EVERY condition of the prompt. Also judge if the answer is COMMON (more than 1 in 30 players would type it) or RARE. Reply with exactly one line per candidate: "Answer | YES | RARE | reason" or "Answer | NO | COMMON | reason" etc, where the 2nd field is YES, NO or UNSURE and the 3rd is RARE or COMMON (reason max 8 words). YES only if you are certain it is correct. No other text.\n'+l.map(e=>e.a).join('\n');
 const vote=(l,x)=>{let any=false;String(x).split('\n').forEach(s=>{const p=clean(s).split('|');if(p.length<2)return;const e=l.find(z=>z.k===nk(p[0]));if(!e)return;const w=p[1].trim().toUpperCase();e.vy=e.vy||0;e.vn=e.vn||0;e.rc=e.rc||0;if(/COMMON/i.test(p[2]||''))e.rc++;if(w.startsWith('YES'))e.vy++;else if(w.startsWith('NO'))e.vn++;any=true;e.v=e.vn>e.vy?'n':e.vy>e.vn?'y':'u'});return any};
-const run=async(pv,p,o)=>{o.think=THINK();const tm=pv.fam==='puter'?pv.t:(THINK()+14)*1000;let x;for(let a=0;a<2;a++){calls++;x=await Promise.race([pv.run(p,o),wait(tm).then(()=>({e:'time',m:'too slow',w:45e3}))])||{e:'net',m:'no reply',w:3e4};if(x.t||pv.fam==='puter')return x;const soft=(x.e==='rate'&&x.ra<=10)||x.e==='net'||x.e==='empty'||(x.e==='http'&&/error 5\d\d/.test(x.m));if(!soft||a)return x;await wait(x.e==='rate'?Math.max(x.ra,3)*1000+300:1200)}return x};
+const run=async(pv,p,o)=>{o.think=THINK();const tm=pv.fam==='puter'?pv.t:(THINK()+7)*1000;let x;for(let a=0;a<2;a++){calls++;x=await Promise.race([pv.run(p,o),wait(tm).then(()=>({e:'time',m:'too slow',w:45e3}))])||{e:'net',m:'no reply',w:3e4};if(x.t||pv.fam==='puter')return x;const soft=(x.e==='rate'&&x.ra<=4)||x.e==='net'||x.e==='empty'||(x.e==='http'&&/error 5\d\d/.test(x.m));if(!soft||a)return x;await wait(x.e==='rate'?Math.max(x.ra,3)*1000+300:1200)}return x};
 const LVL=['l','m','h'];
 const ask=async(t,deep,rt)=>{const v=++ver,u=USE(),cfg=LV[u];fl=0;$('#kh-d').textContent='Dig deeper (rarer)';const prev=deep?[...pool.values()]:[];
 if(!deep){for(const x of LVL.slice(LVL.indexOf(u))){let c=null;try{c=JSON.parse(localStorage.getItem('kh5'+x+':'+t)||'null')}catch(e){}if(c&&c.length>=3){pool=new Map(c.map(e=>[e.k,e]));commons=new Set();render();return stat('saved answers · tap an answer to copy + fill')}}}
@@ -114,7 +114,7 @@ await Promise.all(Array.from({length:cfg.g},(_,i)=>worker(_,i)));if(v!==ver)retu
 if(!got){if(prev.length){pool=new Map(prev.map(e=>[e.k,e]));render();return stat('No rarer answers found, showing the earlier ones')}if(!rt){stat('Retrying…');clearCD();await wait(2500);if(v!==ver)return;return ask(t,deep,1)}say('No AI answered right now.'+(errs.length?' '+errs.slice(-4).join(' · '):' Add keys on the site or turn on Puter.'));fl=1;const b=$('#kh-d');b.textContent='Try again';b.style.display='block';return}
 const vn=[];
 if(cfg.v){const l=ranked().slice(0,8);const vs=async()=>{while(q.length&&v===ver){const pv=take();stat('Fact-checking with '+pv.name+'…');const x=await run(pv,VP(t,l),{temp:0,max:600});if(v!==ver)return;if(x.t&&vote(l,x.t)){vn.push(pv.name);return}fail(pv,x.t?{e:'bad',m:'unreadable check',w:12e4}:x)}};await Promise.all(Array.from({length:cfg.v},vs));if(v!==ver)return;render()}
-if(!deep&&ranked().length<3&&q.length){stat('Too few good answers · digging deeper…');return ask(t,true)}
+if(!deep&&ranked().length<2&&q.length){stat('Too few good answers · digging deeper…');return ask(t,true)}
 stat('via '+used.map(p=>p.name).join(' + ')+(vn.length?' · checked by '+vn.join(' + '):'')+' · '+calls+' call'+(calls>1?'s':'')+' so far'+errTxt()+' · tap an answer to copy + fill');
 if(!deep){try{localStorage.setItem('kh5'+u+':'+t,JSON.stringify([...pool.values()]))}catch(e){}}};
 const tick=()=>{const t=find();if(!t||t===cur){pend='';return}if(t!==pend){pend=t;return}pend='';cur=t;seen.length=0;pool=new Map();$('#kh-q').textContent=t;ask(t)};
