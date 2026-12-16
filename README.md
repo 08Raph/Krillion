@@ -1,28 +1,34 @@
-# Krillion Helper (free)
-Upload index.html to a GitHub repo, then Settings -> Pages -> Deploy from branch (main, root).
-Open the site on iPad and follow "How to add it on iPad" to install the bookmark.
-On krillion.io (or a copycat): tap the bookmark.
+# Krillion Helper (free, v4)
+Upload index.html (and overlay.js, README.md) to a GitHub repo, then Settings -> Pages -> Deploy from branch (main, root).
+Open the site on iPad, tap "Copy bookmark code" (or "Copy no-login bookmark"), and follow "How to add it on iPad".
+On krillion.io (or a copycat): tap the bookmark. Tap the bookmark again to close it.
 
-How it finds rare answers:
+## What is new in v4
+1. **Web search for answers.** For every prompt it looks for answer sheets that list it (thewordfinder.com for today, yesterday and the latest dive, beebom.com, plus a DuckDuckGo/Bing search for "krillion <prompt> one in a krillion answer"). Answers found there are shown first with their real tier (One in a Krillion, Deep Cut, Rare) and a 🌐 chip. Plankton, Schooler and Too Clever answers on those sheets are treated as common and never suggested. It also reads the top Wikipedia results as notes for the AI.
+2. **Uses the website you are on.** It reads hints shown on the page (first letter, "5 letters", "two words", "avoid ...") and any list on the page whose heading matches the prompt. Hints and related text go to the AI; related lists show as tap-to-fill chips under the answers ("On this page"). Turn it off with the checkbox in the settings.
+3. **No-login mode.** Source switch in the panel (gear icon): Auto = your keys, then free no-login AI. No login = no keys and no accounts (web search + Pollinations, which needs no key). Keys = only your keys (plus Puter if allowed). Web only = no AI at all. The site also has a separate "Copy no-login bookmark" with no keys inside, safe to share.
+4. **Better AI prompt.** It now describes how Krillion really scores (answer sheet built from dictionaries and encyclopedias, rarity = unfamiliarity, "Too Clever" trap) so it avoids famous "obscure" picks and invented answers.
+5. **No-AI fallback.** If no AI answers and no answer site lists the prompt, it picks lesser-known entries (shorter articles) from the best matching Wikipedia "List of ..." page and labels them as unchecked guesses.
+6. **Cleaner panel.** Settings are behind the gear, a refresh button re-runs the search, cached answers last 6 hours, and the panel remembers where you dragged it.
+7. **Try it on the site.** Paste a prompt in "Try it here" and tap "Find answers here" to run the helper without the bookmark.
+8. Puter is now off by default everywhere because it needs a Puter login (tick it in the settings to allow it).
+
+## Things to know
+- The game page cannot read other websites directly, so web search goes through public relay sites (allorigins.win, corsproxy.io, codetabs.com). The prompt text and the answer-site pages pass through them. Turn web search off in the settings if you do not want that. If all relays are down you just get the AI answers.
+- Pollinations (the no-key AI) may rate limit or start asking for a key. Then it is skipped automatically and web answers still show.
+- Answer sites only have a prompt once someone has published it, so a brand new prompt may find nothing online; the AI picks still appear.
+- The bookmark code is about 52 KB. If your device refuses to paste it, use "Try it here" on the site instead.
+- index.html contains a minified copy of overlay.js. overlay.js is the readable source; if you edit it, the minified copy in index.html needs rebuilding.
+
+## How the AI finds rare answers (unchanged core)
 1. The AI first lists the 12 most obvious answers (thrown away), then looks at under-covered sub-groups of the category.
-2. Each candidate gets a rarity score (R) and a confidence score (C). Ranking = rarity + confidence, with a bonus when two AIs both give it.
-3. Boost mode (default, checkbox in the panel): two AIs run at once and a third fact-checks the top picks (YES keeps, NO removes, UNSURE shows a ?).
-4. "Dig deeper" asks for rarity 8+ only and skips answers already shown.
-Tier chips are the AI's estimate, not real player data.
+2. Each candidate gets a rarity score (R) and a confidence score (C). Ranking = (confidence squared) x rarity, plus bonuses when two AIs agree or a fact-checker says YES. Web-found answers rank by their real tier.
+3. Usage switch: Low = 1 AI, no fact-check. Medium (default) = 2 AIs + 1 fact-check. High = 3 AIs + 2 fact-checks. No-login mode runs one AI.
+4. "Dig deeper" asks for rarity 9+ only and skips answers already shown. If fewer than 2 good answers survive it digs deeper once automatically.
+5. Tier chips on AI answers are estimates (marked with ?), not real player data. Chips with 🌐 come from a real answer sheet.
 
-Usage switch (in the panel on Krillion): Low = 1 AI, no fact-check. Medium (default) = 2 AIs + 1 fact-check. High = 3 AIs + 2 fact-checks.
-Ranking uses expected value: (confidence squared) x rarity, so a certain, fairly rare answer beats a rare guess.
-
-AI order (best first): Gemini 2.5 Flash, Groq Llama 70B, Cerebras GPT-OSS 120B, Groq GPT-OSS 120B, OpenRouter free models, Gemini Flash-Lite, Groq Qwen, Pollinations, smaller Groq/Cerebras models, then Puter last.
-Keys (all optional, free): 3 Groq slots, 2 Gemini slots, 1 Cerebras, 1 OpenRouter. They are stored only in your browser. Re-copy the bookmark after saving keys. "Test my keys" on the site checks each one.
-Auto-switch: a rate-limited model is skipped for a bit, a rejected key for 6 hours, a model that no longer exists for a day, and Puter for 12 hours after it runs out of credits. The status line shows what was skipped.
-Puter can be turned off with the checkbox in the panel (off by default when you have keys).
-overlay.js is the readable bookmark source (the page builds the bookmark from it).
-Rare focus: the AI is told to skip the 20 most common answers and only offer deep cuts (rarity 7+); ranking weights rarity heavily but still needs high confidence. Dig deeper asks for 9+.
-Think time: slider in the panel, 2 to 10 seconds (default 5). It sets reasoning effort, Gemini thinking budget and the time limit of each call. Puter is capped at 8s.
-Extra quality steps: each AI runs at a slightly different temperature, a model's COMMON list also removes answers other models added, and if fewer than 3 good answers survive it automatically digs deeper once.
-Niche focus: the AI lists 25 common answers, splits the category into sub-groups, and only picks from the sub-groups the common answers miss. Answers with rarity under 7 are dropped, and fact-checkers flag any that are still common.
-
-Reliability fixes (v2): smaller max_tokens so Groq's per-minute token reservation stops causing false "rate limited"; short automatic retry on 429/network/empty replies; Gemini 3.x models added (2.5 is limited to older keys) and a 403/404 now skips only that model, not the whole key; benches are minutes not hours and are cleared automatically when every AI is benched; one automatic retry before showing an error plus a "Try again" button; 1+ readable answers are accepted; "8/10" style scores parse; the prompt must stay the same for two checks before asking (no cancelled requests). After updating, re-copy the bookmark.
-
-Speed (v3): fastest AIs first (Groq Llama 70B, Cerebras), shorter prompt/output (12 common, 8 candidates, 6-word proofs), lower Gemini thinking, default think 5s, timeout think+7s, only quick rate limits are retried, second round only if fewer than 2 answers.
+## AI order (best first, only those you have keys for)
+Groq Llama 70B, Cerebras GPT-OSS 120B, Gemini 3.8 / 2.5 Flash, Groq GPT-OSS 120B, OpenRouter free models, Gemini Flash-Lite, Groq Qwen, Pollinations (no key), smaller Groq/Cerebras models, then Puter (only if you tick it).
+Keys (all optional, free): 3 Groq slots, 2 Gemini slots, 1 Cerebras, 1 OpenRouter. Stored only in your browser; re-copy the bookmark after saving keys. "Test my keys" on the site checks each one.
+Auto-switch: a rate-limited model is skipped for a bit, a rejected key for 30 minutes, a model that no longer exists for a day. The status line shows what was skipped.
+Think time slider: 2 to 10 seconds (default 5) sets reasoning effort, Gemini thinking budget and the time limit of each call.
